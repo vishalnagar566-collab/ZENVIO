@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -8,11 +8,23 @@ import {
   Pressable,
   StyleSheet,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
 import { useCart } from '@/context/CartContext';
+import { API_BASE_URL } from '@/constants/api';
+
+type ProductReview = {
+  id: number;
+  product: number;
+  customer_name: string;
+  rating: number;
+  comment: string;
+  verified_purchase: boolean;
+  created_at: string;
+};
 
 export default function ProductScreen() {
   const router = useRouter();
@@ -51,28 +63,77 @@ export default function ProductScreen() {
   const productSizes = getParam(sizes);
 
   const availableSizes = (() => {
-  if (!productSizes) {
-    return ['S', 'M', 'L', 'XL'];
-  }
-
-  try {
-    const parsed = JSON.parse(productSizes);
-
-    if (Array.isArray(parsed)) {
-      return parsed.map(size => String(size).trim()).filter(Boolean);
+    if (!productSizes) {
+      return ['S', 'M', 'L', 'XL'];
     }
-  } catch {
-    // Normal comma-separated sizes
-  }
 
-  return productSizes
-    .replace(/^\[|\]$/g, '')
-    .split(',')
-    .map(size => size.replace(/['"]/g, '').trim())
-    .filter(Boolean);
-})();
+    try {
+      const parsed = JSON.parse(productSizes);
+
+      if (Array.isArray(parsed)) {
+        return parsed.map((size) => String(size).trim()).filter(Boolean);
+      }
+    } catch {
+      // Normal comma-separated sizes
+    }
+
+    return productSizes
+      .replace(/^\[|\]$/g, '')
+      .split(',')
+      .map((size) => size.replace(/['"]/g, '').trim())
+      .filter(Boolean);
+  })();
 
   const [selectedSize, setSelectedSize] = useState('');
+  const [reviews, setReviews] = useState<ProductReview[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [reviewsError, setReviewsError] = useState('');
+
+  const fetchReviews = useCallback(async () => {
+    if (!actualProductId || Number.isNaN(Number(actualProductId))) {
+      setReviewsLoading(false);
+      setReviewsError('Product ID is missing.');
+      return;
+    }
+
+    try {
+      setReviewsLoading(true);
+      setReviewsError('');
+
+      const response = await fetch(
+        `${API_BASE_URL}/products/${actualProductId}/reviews/`
+      );
+
+      if (!response.ok) {
+        throw new Error('Unable to load reviews.');
+      }
+
+      const data = await response.json();
+
+      if (Array.isArray(data)) {
+        setReviews(data);
+      } else if (Array.isArray(data.results)) {
+        setReviews(data.results);
+      } else {
+        setReviews([]);
+      }
+    } catch (error) {
+      console.log('Fetch Reviews Error:', error);
+      setReviewsError('Could not load reviews. Please try again.');
+    } finally {
+      setReviewsLoading(false);
+    }
+  }, [actualProductId]);
+
+  useEffect(() => {
+    fetchReviews();
+  }, [fetchReviews]);
+
+  const averageRating =
+    reviews.length > 0
+      ? reviews.reduce((total, review) => total + review.rating, 0) /
+        reviews.length
+      : 0;
 
   const handleAddToCart = async () => {
     if (!selectedSize) {
@@ -81,10 +142,7 @@ export default function ProductScreen() {
     }
 
     if (!actualProductId || Number.isNaN(Number(actualProductId))) {
-      Alert.alert(
-        'Error',
-        'Product ID is missing. Please reopen the product.'
-      );
+      Alert.alert('Error', 'Product ID is missing. Please reopen the product.');
       return;
     }
 
@@ -99,20 +157,16 @@ export default function ProductScreen() {
       });
 
       if (success) {
-        Alert.alert(
-          'Success',
-          'Product added to cart!',
-          [
-            {
-              text: 'Go to Cart',
-              onPress: () => router.push('/cart' as any),
-            },
-            {
-              text: 'Continue Shopping',
-              style: 'cancel',
-            },
-          ]
-        );
+        Alert.alert('Success', 'Product added to cart!', [
+          {
+            text: 'Go to Cart',
+            onPress: () => router.push('/cart' as any),
+          },
+          {
+            text: 'Continue Shopping',
+            style: 'cancel',
+          },
+        ]);
       } else {
         Alert.alert(
           'Error',
@@ -125,9 +179,34 @@ export default function ProductScreen() {
     }
   };
 
+  const renderStars = (rating: number) => {
+    const roundedRating = Math.round(rating);
+
+    return (
+      <Text style={styles.stars}>
+        {'★'.repeat(roundedRating)}
+        {'☆'.repeat(5 - roundedRating)}
+      </Text>
+    );
+  };
+
+  const formatReviewDate = (date: string) => {
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return '';
+    }
+
+    return parsedDate.toLocaleDateString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+  };
+
   return (
     <SafeAreaView style={styles.container}>
-      <ExpoStatusBar style="light"  />
+      <ExpoStatusBar style="light" />
 
       <View style={styles.header}>
         <Pressable onPress={() => router.back()}>
@@ -150,38 +229,29 @@ export default function ProductScreen() {
           />
         ) : (
           <View style={styles.imagePlaceholder}>
-            <Text style={styles.placeholderText}>
-              No Image Available
-            </Text>
+            <Text style={styles.placeholderText}>No Image Available</Text>
           </View>
         )}
 
         <View style={styles.details}>
-          {productTag ? (
-            <Text style={styles.tag}>{productTag}</Text>
-          ) : null}
+          {productTag ? <Text style={styles.tag}>{productTag}</Text> : null}
 
           <Text style={styles.productName}>
             {productName || 'Product'}
           </Text>
 
           <View style={styles.priceRow}>
-            <Text style={styles.price}>
-              {productPrice || ''}
-            </Text>
+            <Text style={styles.price}>{productPrice || ''}</Text>
 
             {productOldPrice ? (
-              <Text style={styles.oldPrice}>
-                {productOldPrice}
-              </Text>
+              <Text style={styles.oldPrice}>{productOldPrice}</Text>
             ) : null}
           </View>
 
           <Text style={styles.sectionTitle}>Description</Text>
 
           <Text style={styles.description}>
-            {productDescription ||
-              'Premium quality product from ZENVIO.'}
+            {productDescription || 'Premium quality product from ZENVIO.'}
           </Text>
 
           <Text style={styles.sectionTitle}>Select Size</Text>
@@ -208,14 +278,83 @@ export default function ProductScreen() {
             ))}
           </View>
 
-          <Pressable
-            style={styles.addButton}
-            onPress={handleAddToCart}
-          >
-            <Text style={styles.addButtonText}>
-              ADD TO CART
-            </Text>
+          <Pressable style={styles.addButton} onPress={handleAddToCart}>
+            <Text style={styles.addButtonText}>ADD TO CART</Text>
           </Pressable>
+
+          {/* Customer Reviews */}
+          <View style={styles.reviewSection}>
+            <Text style={styles.sectionTitle}>Customer Reviews</Text>
+
+            {reviewsLoading ? (
+              <ActivityIndicator
+                size="large"
+                color="#D6B46A"
+                style={styles.loader}
+              />
+            ) : reviewsError ? (
+              <View style={styles.emptyReviews}>
+                <Text style={styles.emptyReviewText}>{reviewsError}</Text>
+
+                <Pressable onPress={fetchReviews}>
+                  <Text style={styles.retryText}>Try Again</Text>
+                </Pressable>
+              </View>
+            ) : reviews.length === 0 ? (
+              <View style={styles.emptyReviews}>
+                <Text style={styles.emptyReviewText}>
+                  No reviews yet.
+                </Text>
+
+                <Text style={styles.emptyReviewSubtext}>
+                  Be the first customer to review this product!
+                </Text>
+              </View>
+            ) : (
+              <>
+                <View style={styles.ratingSummary}>
+                  <Text style={styles.averageRating}>
+                    {averageRating.toFixed(1)}
+                  </Text>
+
+                  <View>
+                    {renderStars(averageRating)}
+
+                    <Text style={styles.reviewCount}>
+                      Based on {reviews.length}{' '}
+                      {reviews.length === 1 ? 'review' : 'reviews'}
+                    </Text>
+                  </View>
+                </View>
+
+                {reviews.map((review) => (
+                  <View key={review.id} style={styles.reviewCard}>
+                    <View style={styles.reviewTopRow}>
+                      <Text style={styles.customerName}>
+                        {review.customer_name}
+                      </Text>
+
+                      {renderStars(review.rating)}
+                    </View>
+
+                    {review.verified_purchase ? (
+                      <Text style={styles.verifiedPurchase}>
+                        ✓ Verified Purchase
+                      </Text>
+                    ) : null}
+
+                    <Text style={styles.reviewComment}>
+                      {review.comment}
+                    </Text>
+
+                    <Text style={styles.reviewDate}>
+                      {formatReviewDate(review.created_at)}
+                    </Text>
+                  </View>
+                ))}
+              </>
+            )}
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -346,5 +485,94 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
     letterSpacing: 1,
+  },
+  reviewSection: {
+    marginTop: 5,
+    marginBottom: 30,
+  },
+  loader: {
+    marginVertical: 25,
+  },
+  emptyReviews: {
+    backgroundColor: '#13243A',
+    borderRadius: 10,
+    padding: 18,
+    alignItems: 'center',
+  },
+  emptyReviewText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    textAlign: 'center',
+  },
+  emptyReviewSubtext: {
+    color: '#8B98A8',
+    fontSize: 13,
+    marginTop: 7,
+    textAlign: 'center',
+  },
+  retryText: {
+    color: '#D6B46A',
+    fontSize: 14,
+    fontWeight: 'bold',
+    marginTop: 12,
+  },
+  ratingSummary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#13243A',
+    borderRadius: 10,
+    padding: 18,
+    gap: 15,
+    marginBottom: 15,
+  },
+  averageRating: {
+    color: '#D6B46A',
+    fontSize: 38,
+    fontWeight: 'bold',
+  },
+  stars: {
+    color: '#D6B46A',
+    fontSize: 16,
+    letterSpacing: 2,
+  },
+  reviewCount: {
+    color: '#8B98A8',
+    fontSize: 12,
+    marginTop: 5,
+  },
+  reviewCard: {
+    backgroundColor: '#13243A',
+    borderRadius: 10,
+    padding: 15,
+    marginBottom: 12,
+  },
+  reviewTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+  },
+  customerName: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: 'bold',
+    flex: 1,
+  },
+  verifiedPurchase: {
+    color: '#7ED6A5',
+    fontSize: 12,
+    marginTop: 8,
+  },
+  reviewComment: {
+    color: '#B8C2CF',
+    fontSize: 14,
+    lineHeight: 21,
+    marginTop: 10,
+  },
+  reviewDate: {
+    color: '#8B98A8',
+    fontSize: 11,
+    marginTop: 10,
+    textAlign: 'right',
   },
 });
