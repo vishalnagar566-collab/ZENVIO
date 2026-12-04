@@ -1,4 +1,4 @@
-# ZENVIO – Full-Stack E-Commerce Application
+# ZENVIO – Full-Stack E-Commerce Mobile Application
 
 ZENVIO is a full-stack e-commerce mobile application developed to provide a smooth, secure, and convenient online shopping experience.
 
@@ -25,7 +25,7 @@ The project includes a React Native mobile application and a Django REST Framewo
 - Order history
 - Order tracking
 - Order cancellation
-- Return and refund management
+- Return and exchange requests
 - Order status updates and notifications
 
 ### 📍 Address Management
@@ -34,7 +34,69 @@ The project includes a React Native mobile application and a Django REST Framewo
 
 ### 💳 Checkout & Payments
 - Checkout and order processing
-- Payment module
+- Cash on Delivery
+- Demo online/card payment integration
+- Payment status tracking
+
+## 📱 Application Screenshots
+
+Screenshots of the ZENVIO mobile application. Personal customer information has been excluded.
+
+### 🏠 Home & Shopping
+
+![Home](screenshots/zenvio-01.jpg)
+![Shopping](screenshots/zenvio-02.jpg)
+![Shopping](screenshots/zenvio-03.jpg)
+![Shopping](screenshots/zenvio-04.jpg)
+![Shopping](screenshots/zenvio-05.jpg)
+
+### 👟 Products & Categories
+
+![Products](screenshots/zenvio-06.jpg)
+![Products](screenshots/zenvio-07.jpg)
+![Products](screenshots/zenvio-08.jpg)
+![Products](screenshots/zenvio-09.jpg)
+![Products](screenshots/zenvio-10.jpg)
+![Categories](screenshots/zenvio-11.jpg)
+![Products](screenshots/zenvio-12.jpg)
+![Products](screenshots/zenvio-13.jpg)
+
+### 🛒 Cart & Checkout
+
+![Cart](screenshots/zenvio-14.jpg)
+![Cart](screenshots/zenvio-15.jpg)
+![Checkout](screenshots/zenvio-16.jpg)
+![Checkout](screenshots/zenvio-17.jpg)
+![Checkout](screenshots/zenvio-18.jpg)
+
+### 📦 Orders & Tracking
+
+![Orders](screenshots/zenvio-19.jpg)
+![Orders](screenshots/zenvio-20.jpg)
+![Order Tracking](screenshots/zenvio-21.jpg)
+![Orders](screenshots/zenvio-22.jpg)
+![Orders](screenshots/zenvio-23.jpg)
+![Orders](screenshots/zenvio-24.jpg)
+![Orders](screenshots/zenvio-25.jpg)
+![Orders](screenshots/zenvio-26.jpg)
+
+### ⭐ Reviews & Ratings
+
+![Reviews](screenshots/zenvio-27.jpg)
+![Reviews](screenshots/zenvio-28.jpg)
+![Reviews](screenshots/zenvio-29.jpg)
+
+### 💳 Payments & Order Details
+
+![Payment](screenshots/zenvio-30.jpg)
+![Order Details](screenshots/zenvio-32.jpg)
+![Order Details](screenshots/zenvio-33.jpg)
+![Order Details](screenshots/zenvio-34.jpg)
+![Order Details](screenshots/zenvio-35.jpg)
+![Order Details](screenshots/zenvio-36.jpg)
+![Order Details](screenshots/zenvio-37.jpg)
+![Order Details](screenshots/zenvio-38.jpg)
+![Order Details](screenshots/zenvio-39.jpg)
 
 ## 🛠️ Technology Stack
 
@@ -43,7 +105,7 @@ The project includes a React Native mobile application and a Django REST Framewo
 - Expo
 - JavaScript / TypeScript
 - Expo Router
-- SecureStore
+- Expo SecureStore
 
 ### Backend
 - Python
@@ -68,6 +130,11 @@ ZENVIO/
 ├── orders/
 ├── payments/
 ├── products/
+│
+├── screenshots/
+│   ├── zenvio-01.jpg
+│   ├── ...
+│   └── zenvio-39.jpg
 │
 ├── zenvio-app/
 │   ├── src/
@@ -101,7 +168,12 @@ Create and activate a virtual environment:
 
 ```bash
 python -m venv venv
-venv\Scripts\activate
+```
+
+Windows PowerShell:
+
+```powershell
+.\venv\Scripts\Activate.ps1
 ```
 
 Install backend dependencies:
@@ -110,7 +182,7 @@ Install backend dependencies:
 pip install -r requirements.txt
 ```
 
-Configure your PostgreSQL database and environment variables according to your local setup.
+Configure PostgreSQL database settings and environment variables according to your local setup.
 
 Run database migrations:
 
@@ -129,7 +201,7 @@ python manage.py runserver
 Open another terminal:
 
 ```bash
-cd ZENVIO/zenvio-app
+cd zenvio-app
 ```
 
 Install dependencies:
@@ -146,15 +218,14 @@ npx expo start
 
 ## 🔗 Repository
 
-GitHub: [ZENVIO – Full-Stack E-Commerce Application](https://github.com/vishalnagar566-collab/ZENVIO)
+[ZENVIO – Full-Stack E-Commerce Application](https://github.com/vishalnagar566-collab/ZENVIO)
 
 ## 👨‍💻 Author
 
 **Vishal Nagar**
 
-GitHub: [vishalnagar566-collab](https://github.com/vishalnagar566-collab)
+[GitHub Profile](https://github.com/vishalnagar566-collab)
 
 ## 📌 Project Status
 
-Actively developed.
-
+Portfolio project – developed for demonstration and showcasing full-stack development skills.
